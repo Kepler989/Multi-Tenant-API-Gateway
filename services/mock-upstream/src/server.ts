@@ -107,7 +107,7 @@ const isDirectRun =
   (process.argv[1].endsWith('server.ts') || process.argv[1].endsWith('server.js'));
 
 if (isDirectRun) {
-  const port = Number(process.env.MOCK_UPSTREAM_PORT ?? 9000);
+  const port = Number(process.env.PORT ?? process.env.MOCK_UPSTREAM_PORT ?? 9000);
   buildMockUpstream()
     .then((app) => app.listen({ port, host: '0.0.0.0' }))
     .then((addr) => {

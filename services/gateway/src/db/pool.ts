@@ -3,6 +3,11 @@ import { env } from '../config/env.js';
 
 export const pool = new Pool({
   connectionString: env.DATABASE_URL,
+  ssl:
+    env.DATABASE_URL.includes('sslmode=require') ||
+    process.env.DATABASE_SSL === 'true'
+      ? { rejectUnauthorized: false }
+      : undefined,
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
