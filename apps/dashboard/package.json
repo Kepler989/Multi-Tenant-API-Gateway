@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173 --host",
-    "build": "tsc -p tsconfig.json && vite build",
+    "build": "npm --prefix ../../packages/shared run build && tsc -p tsconfig.json && vite build",
     "preview": "vite preview --port 5173 --host"
   },
   "dependencies": {
