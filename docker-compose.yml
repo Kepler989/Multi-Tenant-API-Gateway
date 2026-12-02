@@ -1,0 +1,90 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gateway-postgres
+    environment:
+      POSTGRES_USER: gateway
+      POSTGRES_PASSWORD: gateway_pass
+      POSTGRES_DB: api_gateway
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gateway -d api_gateway"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: gateway-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mock-upstream:
+    build:
+      context: .
+      dockerfile: services/mock-upstream/Dockerfile
+    container_name: gateway-mock-upstream
+    environment:
+      MOCK_UPSTREAM_PORT: 9000
+    ports:
+      - "9000:9000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9000/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    container_name: gateway-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mock-upstream:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      HOST: 0.0.0.0
+      DATABASE_URL: postgres://gateway:gateway_pass@postgres:5432/api_gateway
+      REDIS_URL: redis://redis:6379
+      API_KEY_PEPPER: ${API_KEY_PEPPER:-dev-super-secret-pepper-change-in-production-32bytes}
+      ADMIN_SECRET: ${ADMIN_SECRET:-dev-admin-secret}
+      RATE_LIMIT_FAIL_OPEN: ${RATE_LIMIT_FAIL_OPEN:-true}
+      LOG_BATCH_SIZE: ${LOG_BATCH_SIZE:-100}
+      LOG_FLUSH_INTERVAL_MS: ${LOG_FLUSH_INTERVAL_MS:-500}
+      MOCK_UPSTREAM_URL: http://mock-upstream:9000
+    ports:
+      - "8080:8080"
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8080
+        VITE_ADMIN_SECRET: ${ADMIN_SECRET:-dev-admin-secret}
+        VITE_MOCK_UPSTREAM_URL: http://localhost:9000
+    container_name: gateway-dashboard
+    depends_on:
+      - gateway
+    ports:
+      - "5173:80"
+
+volumes:
+  pg_data:
+  redis_data:

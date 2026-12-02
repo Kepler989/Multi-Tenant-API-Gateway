@@ -1,0 +1,21 @@
+{
+  "name": "api-gateway-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n gateway,upstream,dashboard -c cyan,magenta,green \"npm --workspace=@gateway/service run dev\" \"npm --workspace=@gateway/mock-upstream run dev\" \"npm --workspace=@gateway/dashboard run dev\"",
+    "build": "npm --workspace=@gateway/shared run build && npm --workspace=@gateway/service run build && npm --workspace=@gateway/mock-upstream run build && npm --workspace=@gateway/dashboard run build",
+    "test": "npm --workspace=@gateway/service run test",
+    "db:migrate": "npm --workspace=@gateway/service run db:migrate",
+    "db:seed": "npm --workspace=@gateway/service run db:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}
