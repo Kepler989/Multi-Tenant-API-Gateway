@@ -5,12 +5,6 @@ databases:
     user: gateway
 
 services:
-  - type: keyvalue
-    name: gateway-redis
-    plan: free
-    maxmemoryPolicy: noeviction
-    ipAllowList: []
-
   - type: web
     name: gateway-mock-upstream
     runtime: docker
@@ -36,10 +30,7 @@ services:
           name: gateway-postgres
           property: connectionString
       - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: gateway-redis
-          property: connectionString
+        sync: false
       - key: API_KEY_PEPPER
         generateValue: true
       - key: ADMIN_SECRET
