@@ -195,6 +195,53 @@ npm run dev
 
 ## Testing & Verification
 
+### Testing the Live Deployment (No Local Setup Required)
+
+Anyone can test the deployed project from their own machine using just a browser and a terminal (`curl`)—no Docker, Node.js, or repository clone is needed.
+
+1. **Open the Live Dashboard:**
+   - Visit the deployed Dashboard URL (`https://<YOUR-DASHBOARD-URL>`).
+   - *Note (Render free tier cold start):* If the backend has been idle for 15+ minutes, the initial load may show a brief connection error for 30–60 seconds while Render wakes up the services. Click **Refresh** until the status badge shows **`SSE connected`**.
+
+2. **Get an API Key from the Dashboard:**
+   - Scroll to **Tenants & API Keys** on the dashboard.
+   - Create a new API key for **Beta Labs** (`20` RPM, ideal for testing rate limits) or **Acme Corp** (`60` RPM), and copy the generated `gw_live_...` key.
+
+3. **Send Requests from Your Terminal:**
+   Replace `<YOUR-GATEWAY-URL>` with the deployed Gateway service URL (e.g., `https://gateway-service-xxxx.onrender.com`):
+
+   - **Normal proxied request (`200 OK` + rate-limit headers):**
+     ```bash
+     curl -i -H "X-API-Key: <API_KEY>" https://<YOUR-GATEWAY-URL>/api/orders
+     ```
+     *(If the mock upstream was asleep on Render, the first request may take a few seconds to wake it up.)*
+
+   - **Trigger sliding-window rate limit (`429 Too Many Requests` using Beta Labs @ 20 RPM):**
+     ```bash
+     for i in $(seq 1 25); do
+       curl -s -o /dev/null -w "Request $i -> HTTP %{http_code}\n" \
+         -H "X-API-Key: <BETA_LABS_KEY>" \
+         https://<YOUR-GATEWAY-URL>/api/orders
+     done
+     ```
+     Requests 1–20 return `200`; requests 21–25 return `429`.
+
+   - **Trip the Circuit Breaker (`503 Service Unavailable`):**
+     - Click **`100% 500s (Trip CB)`** in the dashboard's Circuit Breaker / Chaos controls.
+     - Run 6 requests from the terminal:
+       ```bash
+       for i in $(seq 1 6); do
+         curl -s -o /dev/null -w "Request $i -> HTTP %{http_code}\n" \
+           -H "X-API-Key: <API_KEY>" \
+           https://<YOUR-GATEWAY-URL>/api/orders
+       done
+       ```
+       After 5 upstream `500` responses, the 6th request fast-fails with `503` and the circuit flips to **`OPEN`** on the dashboard.
+     - Click **`Healthy (25ms)`** and **`Reset`** on the dashboard to recover.
+
+4. **Watch Real-Time Telemetry:**
+   - Keep the dashboard open alongside the terminal to watch requests stream into **Live Logs**, **KPI cards**, **Traffic Charts**, and **Circuit Breaker** status via SSE.
+
 ### Automated Build & Test Suite
 ```bash
 # Compile shared types, gateway, mock-upstream, and dashboard
@@ -204,7 +251,7 @@ npm run build
 npm run test
 ```
 
-### Live `curl` Walkthrough
+### Local `curl` Walkthrough
 1. **Normal request:**
    ```bash
    curl -i -H "X-API-Key: <ACME_KEY>" http://localhost:8080/api/orders
