@@ -208,11 +208,11 @@ Anyone can test the deployed project from their own machine using just a browser
    - Create a new API key for **Beta Labs** (`20` RPM, ideal for testing rate limits) or **Acme Corp** (`60` RPM), and copy the generated `gw_live_...` key.
 
 3. **Send Requests from Your Terminal:**
-   Replace `<YOUR-GATEWAY-URL>` with the deployed Gateway service URL (e.g., `https://gateway-service-xxxx.onrender.com`):
+   The live Gateway service is hosted at [`https://gateway-service-jkn2.onrender.com`](https://gateway-service-jkn2.onrender.com/) (health check: [`/health`](https://gateway-service-jkn2.onrender.com/health)):
 
    - **Normal proxied request (`200 OK` + rate-limit headers):**
      ```bash
-     curl -i -H "X-API-Key: <API_KEY>" https://<YOUR-GATEWAY-URL>/api/orders
+     curl -i -H "X-API-Key: <API_KEY>" https://gateway-service-jkn2.onrender.com/api/orders
      ```
      *(If the mock upstream was asleep on Render, the first request may take a few seconds to wake it up.)*
 
@@ -221,7 +221,7 @@ Anyone can test the deployed project from their own machine using just a browser
      for i in $(seq 1 25); do
        curl -s -o /dev/null -w "Request $i -> HTTP %{http_code}\n" \
          -H "X-API-Key: <BETA_LABS_KEY>" \
-         https://<YOUR-GATEWAY-URL>/api/orders
+         https://gateway-service-jkn2.onrender.com/api/orders
      done
      ```
      Requests 1–20 return `200`; requests 21–25 return `429`.
@@ -233,7 +233,7 @@ Anyone can test the deployed project from their own machine using just a browser
        for i in $(seq 1 6); do
          curl -s -o /dev/null -w "Request $i -> HTTP %{http_code}\n" \
            -H "X-API-Key: <API_KEY>" \
-           https://<YOUR-GATEWAY-URL>/api/orders
+           https://gateway-service-jkn2.onrender.com/api/orders
        done
        ```
        After 5 upstream `500` responses, the 6th request fast-fails with `503` and the circuit flips to **`OPEN`** on the dashboard.
